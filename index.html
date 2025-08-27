@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IP Scan</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+        Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      margin: 0;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      justify-content: flex-start;
+      align-items: center;
+      background: #fff;
+      color: #222;
+      text-align: center;
+    }
+    h1 {
+      margin-bottom: 1rem;
+    }
+    #ipInput {
+      width: 100%;
+      max-width: 400px;
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    .buttons-row {
+      display: flex;
+      justify-content: space-between;
+      max-width: 400px;
+      width: 100%;
+      margin: 0.5rem 0 1.5rem 0;
+      gap: 1rem;
+    }
+    button {
+      flex: 1;
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+      user-select: none;
+    }
+    #clearBtn {
+      background: #d33;
+    }
+    #clearBtn:active {
+      background: #a22;
+    }
+    #searchBtn {
+      background: #007aff;
+    }
+    #searchBtn:active {
+      background: #005bbb;
+    }
+    #ipInfo {
+      white-space: pre-wrap;
+      font-size: 1.1rem;
+      line-height: 1.4;
+      max-width: 90vw;
+      word-break: break-word;
+      min-height: 150px;
+      margin-bottom: 1rem;
+      border: 1px solid #eee;
+      padding: 1rem;
+      border-radius: 6px;
+      background: #f9f9f9;
+      width: 100%;
+      max-width: 400px;
+      text-align: left;
+      display: none;
+    }
+    #map {
+      width: 100%;
+      max-width: 400px;
+      height: 250px;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      margin-bottom: 2rem;
+      display: none;
+    }
+    footer {
+      margin-top: auto;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: #666;
+      user-select: none;
+      text-align: center;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <h1>IP Scan</h1>
+  <input type="text" id="ipInput" placeholder="Enter IP to scan" />
+
+  <div class="buttons-row">
+    <button id="clearBtn" type="button">Clear</button>
+    <button id="searchBtn" type="button">Search</button>
+  </div>
+
+  <pre id="ipInfo" aria-live="polite"></pre>
+  <iframe id="map" src="" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+  <footer>Made with ❤️ by Sauravhhh</footer>
+
+  <script>
+    const token = '5e825de315ab21';
+    const ipInput = document.getElementById('ipInput');
+    const ipInfo = document.getElementById('ipInfo');
+    const searchBtn = document.getElementById('searchBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const map = document.getElementById('map');
+
+    function formatData(data) {
+      if (data.error) {
+        return `Error: ${data.error.message || 'Invalid IP or API limit reached.'}`;
+      }
+      return `
+IP Address: ${data.ip}
+Hostname: ${data.hostname || 'N/A'}
+City: ${data.city || 'N/A'}
+Region: ${data.region || 'N/A'}
+Country: ${data.country || 'N/A'}
+Location: ${data.loc || 'N/A'}
+Organization: ${data.org || 'N/A'}
+Postal Code: ${data.postal || 'N/A'}
+Timezone: ${data.timezone || 'N/A'}
+      `.trim();
+    }
+
+    function updateMap(loc) {
+      if (!loc) {
+        map.style.display = 'none';
+        map.src = '';
+        return;
+      }
+      map.style.display = 'block';
+      const [lat, lon] = loc.split(',');
+      const zoom = 12;
+      map.src = `https://www.openstreetmap.org/export/embed.html?bbox=${+lon-0.05}%2C${+lat-0.05}%2C${+lon+0.05}%2C${+lat+0.05}&layer=mapnik&marker=${lat}%2C${lon}`;
+    }
+
+    async function fetchIPData(ip) {
+      ipInfo.style.display = 'block';
+      ipInfo.textContent = 'Loading...';
+      updateMap(null);
+      if (!ip) {
+        ipInfo.textContent = 'Please enter an IP address to scan.';
+        return;
+      }
+      const url = `https://ipinfo.io/${encodeURIComponent(ip)}/json?token=${token}`;
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+        ipInfo.textContent = formatData(data);
+        updateMap(data.loc);
+      } catch (err) {
+        ipInfo.textContent = 'Unable to retrieve IP information.';
+        updateMap(null);
+        console.error(err);
+      }
+    }
+
+    searchBtn.addEventListener('click', () => {
+      const ip = ipInput.value.trim();
+      fetchIPData(ip);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      ipInput.value = '';
+      ipInfo.style.display = 'none';
+      ipInfo.textContent = '';
+      updateMap(null);
+      ipInput.focus();
+    });
+  </script>
+</body>
+</html>
